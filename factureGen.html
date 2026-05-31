@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Premium Invoice Generator</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="vendor/html2canvas.min.js"></script>
+<script src="vendor/jspdf.umd.min.js"></script>
+
+<style>
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  font-family: 'Inter', sans-serif;
+}
+
+body {
+  background: #ececec;
+  padding: 40px;
+}
+
+.app {
+  max-width: 1500px;
+  margin: auto;
+  display: grid;
+  grid-template-columns: 380px 1fr;
+  gap: 30px;
+}
+
+.panel {
+  background: white;
+  border-radius: 24px;
+  padding: 25px;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.08);
+  height: fit-content;
+  position: sticky;
+  top: 20px;
+}
+
+.panel h1 {
+  font-size: 28px;
+  margin-bottom: 20px;
+  font-weight: 800;
+}
+
+.group {
+  margin-bottom: 18px;
+}
+
+.group label {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 14px;
+  font-weight: 700;
+  color: #222;
+}
+
+.group input,
+.group textarea {
+  width: 100%;
+  border: 1px solid #d9d9d9;
+  border-radius: 14px;
+  padding: 14px;
+  font-size: 14px;
+  outline: none;
+  transition: 0.3s;
+}
+
+.group input:focus,
+.group textarea:focus {
+  border-color: black;
+}
+
+.service-card {
+  border: 1px solid #e4e4e4;
+  border-radius: 18px;
+  padding: 16px;
+  margin-bottom: 16px;
+  background: #fafafa;
+}
+
+button {
+  border: none;
+  border-radius: 14px;
+  padding: 14px;
+  cursor: pointer;
+  font-weight: 700;
+  font-size: 15px;
+  transition: 0.3s;
+}
+
+.add-btn {
+  width: 100%;
+  background: #111;
+  color: white;
+  margin-top: 10px;
+}
+
+.print-btn {
+  width: 100%;
+  background: #2563eb;
+  color: white;
+  margin-top: 15px;
+}
+
+.remove-btn {
+  background: #dc2626;
+  color: white;
+  width: 100%;
+  margin-top: 10px;
+}
+
+.invoice-wrapper {
+  display: flex;
+  justify-content: center;
+}
+
+.invoice {
+  width: 210mm;
+  min-height: 297mm;
+  background: white;
+  padding: 48px;
+  border-radius: 10px;
+  box-shadow: 0 10px 50px rgba(0, 0, 0, 0.12);
+  position: relative;
+}
+
+.top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 50px;
+}
+
+.brand h2 {
+  font-size: 42px;
+  font-weight: 800;
+  margin-bottom: 10px;
+  letter-spacing: -1px;
+}
+
+.brand p {
+  color: #666;
+  line-height: 1.8;
+}
+
+.invoice-info {
+  text-align: right;
+}
+
+.invoice-info h3 {
+  font-size: 18px;
+  margin-bottom: 12px;
+}
+
+.invoice-info p {
+  line-height: 2;
+  color: #444;
+}
+
+.website-box {
+  background: #f8f8f8;
+  border-radius: 18px;
+  padding: 20px;
+  margin-bottom: 35px;
+}
+
+.website-box h4 {
+  margin-bottom: 10px;
+  font-size: 15px;
+}
+
+.website-box p {
+  color: #444;
+  word-break: break-word;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 20px;
+}
+
+.table th {
+  background: black;
+  color: white;
+  padding: 16px;
+  text-align: left;
+  font-size: 14px;
+}
+
+.table td {
+  padding: 18px 16px;
+  border-bottom: 1px solid #ececec;
+  font-size: 14px;
+}
+
+.table tr:nth-child(even) {
+  background: #fafafa;
+}
+
+.total-box {
+  width: 320px;
+  margin-left: auto;
+  margin-top: 35px;
+  background: black;
+  color: white;
+  border-radius: 18px;
+  padding: 25px;
+}
+
+.total-box h2 {
+  display: flex;
+  justify-content: space-between;
+  font-size: 28px;
+}
+
+.footer {
+  margin-top: 70px;
+  border-top: 2px solid #efefef;
+  padding-top: 30px;
+  color: #555;
+  line-height: 2;
+}
+
+.signature-area {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 24px;
+  margin-top: 50px;
+}
+
+.signature {
+  text-align: right;
+}
+
+.signature h3 {
+  font-size: 18px;
+  margin-bottom: 10px;
+}
+
+.signature p {
+  color: #666;
+}
+
+/* FIXED STAMP */
+.stamp {
+  width: 200px;
+  height: 200px;
+  transform: rotate(-10deg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0.95;
+  flex: 0 0 auto;
+  pointer-events: none;
+  margin-left: auto;
+}
+
+.stamp svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.stamp-text {
+  fill: #2563eb;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 2px;
+}
+
+.stamp-text.bottom {
+  letter-spacing: 1.5px;
+}
+
+@media print {
+  @page {
+    size: A4;
+    margin: 0;
+  }
+
+  body {
+    background: white;
+    padding: 0;
+    margin: 0;
+  }
+
+  .panel {
+    display: none;
+  }
+
+  .app {
+    display: block;
+  }
+
+  .invoice-wrapper {
+    width: 100%;
+  }
+
+  .invoice {
+    width: 210mm;
+    min-height: 297mm;
+    max-height: 297mm;
+    overflow: hidden;
+    box-shadow: none;
+    border-radius: 0;
+    padding: 18mm 16mm;
+    page-break-after: avoid;
+    page-break-inside: avoid;
+  }
+
+  .table th,
+  .table td {
+    padding: 12px;
+    font-size: 12px;
+  }
+
+  .total-box {
+    margin-top: 24px;
+  }
+
+  .signature-area {
+    margin-top: 30px;
+  }
+
+  .footer {
+    margin-top: 30px;
+  }
+
+  .stamp {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+}
+
+@media (max-width: 1200px) {
+  .app {
+    grid-template-columns: 1fr;
+  }
+
+  .panel {
+    position: relative;
+  }
+}
+
+@media (max-width: 768px) {
+  body {
+    padding: 10px;
+  }
+
+  .invoice {
+    padding: 25px;
+  }
+
+  .top {
+    flex-direction: column;
+    gap: 25px;
+  }
+
+  .invoice-info {
+    text-align: left;
+  }
+
+  .brand h2 {
+    font-size: 30px;
+  }
+
+  .stamp {
+    width: 150px;
+    height: 150px;
+  }
+
+  .total-box {
+    width: 100%;
+  }
+}
+</style>
+</head>
+<body>
+
+<div class="app">
+  <div class="panel">
+    <h1>Invoice Generator</h1>
+
+    <div class="group">
+      <label>Developer Name</label>
+      <input type="text" id="developer" value="Raid Melizi">
+    </div>
+
+    <div class="group">
+      <label>Company</label>
+      <input type="text" id="company" value="Software Engineer">
+    </div>
+
+    <div class="group">
+      <label>Invoice Number</label>
+      <input type="text" id="invoiceNumber" value="2026-001">
+    </div>
+
+    <div class="group">
+      <label>Date</label>
+      <input type="date" id="date">
+    </div>
+
+    <div class="group">
+      <label>Website Name</label>
+      <input type="text" id="website" value="https://www.chay-sensuelle.store/">
+    </div>
+
+    <div id="services"></div>
+
+    <button class="add-btn" id="addServiceBtn">+ Add Service</button>
+    <button class="print-btn" id="printBtn">Print / Save PDF</button>
+    <button class="print-btn" id="downloadBtn">Download PDF</button>
+  </div>
+
+  <div class="invoice-wrapper">
+    <div class="invoice" id="invoice">
+      <div class="top">
+        <div class="brand">
+          <h2>FACTURE</h2>
+          <p>
+            <span id="previewDeveloper">Raid Melizi</span><br>
+            <span id="previewCompany">Software Engineer</span>
+          </p>
+        </div>
+
+        <div class="invoice-info">
+          <h3>Invoice Details</h3>
+          <p>
+            <b>Invoice:</b> <span id="previewInvoice">2026-001</span><br>
+            <b>Date:</b> <span id="previewDate"></span>
+          </p>
+        </div>
+      </div>
+
+      <div class="website-box">
+        <h4>Website Name</h4>
+        <p id="previewWebsite">https://www.chay-sensuelle.store/</p>
+      </div>
+
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Service</th>
+            <th>Description</th>
+            <th>Price</th>
+          </tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+      </table>
+
+      <div class="total-box">
+        <h2>
+          <span>Total</span>
+          <span id="total">0 DA</span>
+        </h2>
+      </div>
+
+      <div class="signature-area">
+        <div class="signature">
+          <h3>Signature</h3>
+          <p>Raid Melizi</p>
+        </div>
+
+        <div class="stamp" aria-hidden="true">
+          <svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="100" cy="100" r="100" fill="none" stroke="#2563eb" stroke-width="3"></circle>
+            <circle cx="100" cy="100" r="80" fill="none" stroke="#2563eb" stroke-width="2"></circle>
+
+            <defs>
+              <path id="stampTopPath" d="M 10 100 A 90 90 0 0 1 190 100"></path>
+              <path id="stampBottomPath" d="M 10 100 A 90 90 0 0 0 190 100"></path>
+            </defs>
+
+            <text class="stamp-text" dominant-baseline="middle">
+              <textPath href="#stampTopPath" startOffset="50%" text-anchor="middle">RAID • SOFTWARE • ENGINEER</textPath>
+            </text>
+
+            <text class="stamp-text bottom" dominant-baseline="middle">
+              <textPath href="#stampBottomPath" startOffset="50%" text-anchor="middle">PHONE • +213669453240</textPath>
+            </text>
+
+            <circle cx="100" cy="100" r="55" fill="#ffffff"></circle>
+            <text x="100" y="92" font-size="28" font-weight="800" fill="#2563eb" text-anchor="middle">RAID</text>
+            <text x="100" y="110" font-size="10" font-weight="700" fill="#2563eb" text-anchor="middle">SOFTWARE ENGINEER</text>
+            <text x="100" y="138" font-size="34" font-weight="900" fill="#2563eb" text-anchor="middle">&lt;/&gt;</text>
+          </svg>
+        </div>
+      </div>
+
+      <div class="footer">
+        Thank you for your trust.<br>
+        Premium Website Development & Deployment Services.
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const developerInput = document.getElementById('developer');
+const companyInput = document.getElementById('company');
+const invoiceNumberInput = document.getElementById('invoiceNumber');
+const dateInput = document.getElementById('date');
+const websiteInput = document.getElementById('website');
+const servicesContainer = document.getElementById('services');
+const tableBody = document.getElementById('tableBody');
+const totalSpan = document.getElementById('total');
+const addServiceBtn = document.getElementById('addServiceBtn');
+const printBtn = document.getElementById('printBtn');
+const downloadBtn = document.getElementById('downloadBtn');
+const invoice = document.getElementById('invoice');
+
+function escapeHtml(str) {
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#039;');
+}
+
+function formatDate(value) {
+  if (!value) return '';
+  const d = new Date(value);
+  return isNaN(d.getTime()) ? value : d.toLocaleDateString('fr-FR');
+}
+
+function updateInvoice() {
+  document.getElementById('previewDeveloper').textContent = developerInput.value;
+  document.getElementById('previewCompany').textContent = companyInput.value;
+  document.getElementById('previewInvoice').textContent = invoiceNumberInput.value;
+  document.getElementById('previewDate').textContent = formatDate(dateInput.value);
+  document.getElementById('previewWebsite').textContent = websiteInput.value;
+
+  const names = document.querySelectorAll('.service-name');
+  const descs = document.querySelectorAll('.service-desc');
+  const prices = document.querySelectorAll('.service-price');
+
+  let total = 0;
+  let rows = '';
+
+  for (let i = 0; i < names.length; i++) {
+    const name = names[i].value;
+    const desc = descs[i].value;
+    const price = parseFloat(prices[i].value) || 0;
+    total += price;
+
+    rows += `
+      <tr>
+        <td>${escapeHtml(name)}</td>
+        <td>${escapeHtml(desc)}</td>
+        <td>${price} DA</td>
+      </tr>
+    `;
+  }
+
+  tableBody.innerHTML = rows;
+  totalSpan.textContent = `${total} DA`;
+}
+
+function addServiceCard(name = '', desc = '', price = '') {
+  const card = document.createElement('div');
+  card.className = 'service-card';
+  card.innerHTML = `
+    <div class="group">
+      <label>Service Name</label>
+      <input type="text" class="service-name" value="${escapeHtml(name)}">
+    </div>
+
+    <div class="group">
+      <label>Description</label>
+      <textarea class="service-desc">${escapeHtml(desc)}</textarea>
+    </div>
+
+    <div class="group">
+      <label>Price</label>
+      <input type="number" class="service-price" value="${escapeHtml(price)}">
+    </div>
+
+    <button type="button" class="remove-btn">Remove</button>
+  `;
+
+  card.querySelector('.remove-btn').addEventListener('click', () => {
+    card.remove();
+    updateInvoice();
+  });
+
+  card.querySelectorAll('input, textarea').forEach(el => {
+    el.addEventListener('input', updateInvoice);
+  });
+
+  servicesContainer.appendChild(card);
+}
+
+async function downloadPDF() {
+  const html2canvasLib = window.html2canvas;
+  const jsPDFCtor = (window.jspdf && window.jspdf.jsPDF) || window.jsPDF;
+  const invoiceNumber = invoiceNumberInput.value || 'invoice';
+
+  if (!html2canvasLib || !jsPDFCtor) {
+    alert('PDF download is not available. Please check your files and reload.');
+    return;
+  }
+
+  await document.fonts.ready;
+
+  const clone = invoice.cloneNode(true);
+  clone.style.position = 'fixed';
+  clone.style.left = '-10000px';
+  clone.style.top = '0';
+  clone.style.boxShadow = 'none';
+  clone.style.borderRadius = '0';
+  clone.style.width = '210mm';
+  document.body.appendChild(clone);
+
+  const canvas = await html2canvasLib(clone, {
+    scale: 2.5,
+    useCORS: true,
+    backgroundColor: '#ffffff',
+    logging: false
+  });
+
+  const pdf = new jsPDFCtor('p', 'mm', 'a4');
+  const pageWidth = pdf.internal.pageSize.getWidth();
+  const pageHeight = pdf.internal.pageSize.getHeight();
+  const imgWidth = pageWidth;
+  const imgHeight = (canvas.height * imgWidth) / canvas.width;
+  const y = Math.max(0, (pageHeight - imgHeight) / 2);
+
+  pdf.addImage(canvas.toDataURL('image/jpeg', 0.98), 'JPEG', 0, y, imgWidth, imgHeight);
+  pdf.save(`Invoice_${invoiceNumber}.pdf`);
+
+  document.body.removeChild(clone);
+}
+
+function setToday() {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  dateInput.value = `${y}-${m}-${d}`;
+}
+
+developerInput.addEventListener('input', updateInvoice);
+companyInput.addEventListener('input', updateInvoice);
+invoiceNumberInput.addEventListener('input', updateInvoice);
+dateInput.addEventListener('input', updateInvoice);
+websiteInput.addEventListener('input', updateInvoice);
+
+addServiceBtn.addEventListener('click', () => addServiceCard());
+printBtn.addEventListener('click', () => window.print());
+downloadBtn.addEventListener('click', downloadPDF);
+
+setToday();
+addServiceCard('create logo', 'creation logo for the website', 2000);
+addServiceCard('deployment', 'deployment 3 month', 2000);
+updateInvoice();
+</script>
+
+</body>
+</html>
